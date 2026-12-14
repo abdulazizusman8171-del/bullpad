@@ -31,9 +31,9 @@ export async function listCoins(opts: { sort?: "new" | "volume" | "mcap"; q?: st
     where: opts.q
       ? {
           OR: [
-            { name: { contains: opts.q } },
+            { name: { contains: opts.q, mode: "insensitive" } },
             { symbol: { contains: opts.q.toUpperCase() } },
-            { gameName: { contains: opts.q } },
+            { gameName: { contains: opts.q, mode: "insensitive" } },
           ],
         }
       : undefined,

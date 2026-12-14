@@ -15,7 +15,7 @@ Launch a Pump.fun coin for any Roblox game. One coin per game. Game developers v
 
 ## Stack
 
-Next.js 14 (App Router) · TypeScript · Tailwind · Prisma (SQLite locally, Postgres in production) · Solana wallet adapter · PumpPortal Local Transaction API · Pinata (IPFS) · Roblox public APIs · DexScreener API.
+Next.js 14 (App Router) · TypeScript · Tailwind · Prisma + Postgres · Solana wallet adapter · PumpPortal Local Transaction API · Pinata (IPFS) · Roblox public APIs · DexScreener API.
 
 ## How a launch works
 
@@ -38,7 +38,7 @@ Payouts are done by hand on purpose, so the server never sends funds automatical
 ```bash
 npm install
 cp .env.example .env        # then fill it in (see below)
-npx prisma db push          # creates the database
+npx prisma db push          # creates the tables (needs a Postgres DATABASE_URL)
 npm run dev                 # http://localhost:3000
 ```
 
@@ -51,10 +51,11 @@ Fill in `.env`:
 
 ## Deploy (Vercel)
 
-1. Create a Postgres database (Neon, Supabase or Vercel Postgres) and set `provider = "postgresql"` in `prisma/schema.prisma`.
-2. Push to GitHub, import the repo in Vercel and add every variable from `.env`.
-3. Run `npx prisma db push` against the production `DATABASE_URL` once.
-4. Point bullpad.memes at Vercel.
+1. Import the repo in Vercel.
+2. In the project's **Storage** tab, create a Postgres (Neon) database and connect it. This sets `DATABASE_URL`.
+3. Add the other variables from `.env.example` (optional for a browse-only demo).
+4. Deploy. Tables are created automatically during the build.
+5. Point bullpad.memes at Vercel.
 
 ## Pages and API
 
