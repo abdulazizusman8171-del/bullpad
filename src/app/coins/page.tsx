@@ -13,7 +13,7 @@ const sorts = [
 
 export default async function CoinsPage({ searchParams }: { searchParams: { sort?: string; q?: string } }) {
   const sort = (sorts.find((s) => s.key === searchParams.sort)?.key ?? "new") as "new" | "volume" | "mcap";
-  const q = searchParams.q?.slice(0, 50);
+  const q = searchParams.q?.slice(0, 60);
   const coins = await listCoins({ sort, q, limit: 60 }).catch(() => []);
 
   return (
@@ -33,7 +33,7 @@ export default async function CoinsPage({ searchParams }: { searchParams: { sort
         </div>
         <form className="flex-1" action="/coins">
           <input type="hidden" name="sort" value={sort} />
-          <input name="q" defaultValue={q} className="input" placeholder="Search coin, ticker or game" />
+          <input name="q" defaultValue={q} className="input" placeholder="Search name, ticker or contract address" />
         </form>
       </div>
       <div className="mt-6 grid gap-3 md:grid-cols-2">

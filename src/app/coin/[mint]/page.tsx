@@ -2,12 +2,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCoin } from "@/lib/coins";
-import { getGame } from "@/lib/roblox";
-import { devBalance } from "@/lib/fees";
-import { OfficialBadge } from "@/components/CoinCard";
 import CopyButton from "@/components/CopyButton";
-import { compact, pct } from "@/lib/format";
-import { DEV_SHARE_BPS } from "@/lib/config";
+import { compact, pct, shortAddr, timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +15,12 @@ export async function generateMetadata({ params }: { params: { mint: string } })
 export default async function CoinPage({ params }: { params: { mint: string } }) {
   const coin = await getCoin(params.mint);
   if (!coin) notFound();
-  const [game, balance] = await Promise.all([getGame(coin.universeId).catch(() => null), devBalance(coin.universeId)]);
   const m = coin.market;
-  const likeRatio = game && game.upVotes + game.downVotes > 0 ? (game.upVotes / (game.upVotes + game.downVotes)) * 100 : null;
+  const links = [
+    coin.website && { label: "Website", href: coin.website },
+    coin.twitter && { label: "X", href: coin.twitter },
+    coin.telegram && { label: "Telegram", href: coin.telegram },
+  ].filter(Boolean) as { label: string; href: string }[];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -32,9 +31,17 @@ export default async function CoinPage({ params }: { params: { mint: string } })
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-black">{coin.name}</h1>
               <span className="font-mono text-zinc-400">${coin.symbol}</span>
-              <OfficialBadge official={coin.official} />
             </div>
-            <p className="mt-2 text-sm text-zinc-400">{coin.description}</p>
+            {coin.description && <p className="mt-2 whitespace-pre-line text-sm text-zinc-400">{coin.description}</p>}
+            {links.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {links.map((l) => (
+                  <a key={l.label} href={l.href} target="_blank" rel="noreferrer nofollow" className="rounded-lg border border-ink-600 px-2.5 py-1 text-xs hover:border-lime-400">
+                    {l.label} ↗
+                  </a>
+                ))}
+              </div>
+            )}
             <div className="mt-3 flex items-center gap-2 font-mono text-xs text-zinc-500">
               <span className="truncate">{coin.mint}</span>
               <CopyButton text={coin.mint} />
@@ -46,11 +53,7 @@ export default async function CoinPage({ params }: { params: { mint: string } })
           <Stat label="Market cap" value={compact(m.marketCap, "$")} />
           <Stat label="24h volume" value={compact(m.volume24h, "$")} />
           <Stat label="Price" value={m.priceUsd ? `$${m.priceUsd.toPrecision(3)}` : "—"} />
-          <Stat
-            label="24h change"
-            value={pct(m.change24h)}
-            tone={m.change24h === null ? undefined : m.change24h >= 0 ? "up" : "down"}
-          />
+          <Stat label="24h change" value={pct(m.change24h)} tone={m.change24h === null ? undefined : m.change24h >= 0 ? "up" : "down"} />
         </div>
 
         <div className="card overflow-hidden">
@@ -73,40 +76,16 @@ export default async function CoinPage({ params }: { params: { mint: string } })
           </a>
         </div>
 
-        {game && (
-          <div className="card p-4">
-            <div className="flex items-center gap-3">
-              {game.iconUrl && <img src={game.iconUrl} alt="" className="h-12 w-12 rounded-lg" />}
-              <div className="min-w-0">
-                <a href={game.url} target="_blank" rel="noreferrer" className="block truncate font-bold hover:text-lime-400">
-                  {game.name} ↗
-                </a>
-                <div className="text-xs text-zinc-400">by {game.creatorName}</div>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-              <Mini label="Playing now" value={compact(game.playing)} />
-              <Mini label="Visits" value={compact(game.visits)} />
-              <Mini label="Favorites" value={compact(game.favorites)} />
-              <Mini label="Likes" value={likeRatio === null ? "—" : `${likeRatio.toFixed(0)}%`} />
-            </div>
-          </div>
-        )}
-
         <div className="card p-4 text-sm">
-          <div className="font-bold">Developer fees</div>
-          <p className="mt-1 text-zinc-400">
-            {DEV_SHARE_BPS / 100}% of this coin&apos;s creator fees belong to the game&apos;s developer.
+          <div className="text-xs text-zinc-500">Creator</div>
+          <Link href={`/creator/${coin.creator}`} className="mt-1 block font-mono font-semibold hover:text-lime-400">
+            {shortAddr(coin.creator)} →
+          </Link>
+          <div className="mt-3 text-xs text-zinc-500">Launched {timeAgo(coin.createdAt)}</div>
+          <p className="mt-3 rounded-lg bg-ink-800 p-3 text-xs text-zinc-400">
+            The creator&apos;s wallet launched this coin and receives its Pump.fun creator fees. BullPad doesn&apos;t
+            control the coin.
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Mini label="Earned" value={`${balance.accrued.toFixed(3)} SOL`} />
-            <Mini label="Paid out" value={`${balance.paid.toFixed(3)} SOL`} />
-          </div>
-          {!coin.official && (
-            <Link href="/developers" className="mt-3 block text-lime-400 hover:underline">
-              Are you the developer? Verify to claim →
-            </Link>
-          )}
         </div>
       </aside>
     </div>
@@ -117,18 +96,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "up
   return (
     <div className="card p-3">
       <div className="text-xs text-zinc-500">{label}</div>
-      <div className={`mt-1 text-lg font-bold ${tone === "up" ? "text-lime-400" : tone === "down" ? "text-rose-400" : ""}`}>
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-ink-800 px-3 py-2">
-      <div className="text-[11px] text-zinc-500">{label}</div>
-      <div className="font-semibold">{value}</div>
+      <div className={`mt-1 text-lg font-bold ${tone === "up" ? "text-lime-400" : tone === "down" ? "text-rose-400" : ""}`}>{value}</div>
     </div>
   );
 }

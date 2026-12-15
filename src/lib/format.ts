@@ -22,11 +22,3 @@ export function timeAgo(iso: string) {
   for (const [sec, u] of units) if (s >= sec) return `${Math.floor(s / sec)}${u} ago`;
   return `${s}s ago`;
 }
-
-/** Suggests a ticker from a game name: "Grow a Garden" → "GROW", "Adopt Me!" → "ADOPT". */
-export function suggestTicker(name: string) {
-  const words = name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
-  const first = (words[0] || "GAME").toUpperCase();
-  if (first.length >= 3) return first.slice(0, 10);
-  return words.map((w) => w[0]).join("").toUpperCase().slice(0, 10) || "GAME";
-}

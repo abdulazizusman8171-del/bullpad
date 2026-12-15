@@ -19,7 +19,6 @@ const nav = [
   { href: "/", label: "Discover" },
   { href: "/coins", label: "Coins" },
   { href: "/launch", label: "Launch" },
-  { href: "/developers", label: "Developers" },
 ];
 
 export default function Header() {

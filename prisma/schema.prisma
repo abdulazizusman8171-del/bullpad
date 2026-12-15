@@ -7,73 +7,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// One coin per Roblox game (universe).
+/// A coin launched through BullPad. The creator's wallet is the Pump.fun creator.
 model Coin {
-  id           String   @id @default(cuid())
-  mint         String   @unique
-  name         String
-  symbol       String
-  description  String
-  imageUri     String
-  metadataUri  String
-  universeId   String   @unique
-  placeId      String
-  gameName     String
-  creatorName  String
-  creatorType  String // "User" | "Group"
-  launchedBy   String // wallet that paid the launch fee
-  createTx     String
-  createdAt    DateTime @default(now())
-  accruals     FeeAccrual[]
-}
-
-/// Launch-fee payments. A signature can only be used once.
-model Payment {
-  signature  String   @id
-  payer      String
-  lamports   BigInt
-  status     String // "pending" | "consumed" | "available"
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
-
-/// A developer proving they control a Roblox game.
-model Verification {
-  id         String   @id @default(cuid())
-  universeId String
-  placeId    String
-  gameName   String
-  wallet     String
-  code       String
-  status     String // "pending" | "verified"
-  createdAt  DateTime @default(now())
-  verifiedAt DateTime?
-
-  @@index([universeId])
-  @@index([wallet])
-}
-
-/// Creator fees received by the platform wallet, attributed to a coin by the admin.
-model FeeAccrual {
   id          String   @id @default(cuid())
-  coin        Coin     @relation(fields: [coinId], references: [id])
-  coinId      String
-  totalSol    Float // total creator fees attributed to this coin in this entry
-  devSol      Float // developer's share of totalSol
-  note        String   @default("")
+  mint        String   @unique
+  name        String
+  symbol      String
+  description String
+  imageUri    String
+  metadataUri String
+  website     String?
+  twitter     String?
+  telegram    String?
+  creator     String // wallet that launched the coin and receives Pump.fun creator fees
+  createTx    String
+  hidden      Boolean  @default(false) // hidden from BullPad by moderation (still exists on-chain)
   createdAt   DateTime @default(now())
+
+  @@index([creator])
 }
 
-/// Developer payout requests.
-model Claim {
-  id         String   @id @default(cuid())
-  universeId String
-  wallet     String
-  amountSol  Float
-  status     String // "pending" | "paid" | "rejected"
-  payoutTx   String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@index([universeId])
+/// Launch-fee payments. Each payment can launch exactly one coin.
+model Payment {
+  signature String   @id
+  payer     String
+  lamports  BigInt
+  status    String // "available" | "prepared" | "consumed"
+  mint      String? // mint the payment was prepared for
+  draft     String? // JSON of the coin details uploaded at prepare time
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

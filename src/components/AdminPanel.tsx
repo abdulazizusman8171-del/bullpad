@@ -1,20 +1,15 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { shortAddr } from "@/lib/format";
 
-type Claim = { id: string; universeId: string; wallet: string; amountSol: number; status: string; payoutTx: string | null; createdAt: string };
+type Row = { mint: string; name: string; symbol: string; creator: string; hidden: boolean; createdAt: string; imageUri: string };
 
-/**
- * Minimal admin: record creator fees per coin and settle developer claims.
- * The token is kept in sessionStorage only.
- */
+/** Moderation: hide scam, spam or infringing coins from BullPad. Token kept in sessionStorage only. */
 export default function AdminPanel() {
   const [token, setToken] = useState("");
-  const [claims, setClaims] = useState<Claim[]>([]);
-  const [mint, setMint] = useState("");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
+  const [coins, setCoins] = useState<Row[]>([]);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -22,10 +17,10 @@ export default function AdminPanel() {
   }, []);
 
   const call = useCallback(
-    async (path: string, init?: RequestInit) => {
-      const res = await fetch(path, {
+    async (init?: RequestInit) => {
+      const res = await fetch("/api/admin/coins", {
         ...init,
-        headers: { "content-type": "application/json", authorization: `Bearer ${token}`, ...(init?.headers || {}) },
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -35,10 +30,9 @@ export default function AdminPanel() {
   );
 
   const load = useCallback(async () => {
-    if (!token) return;
     try {
-      const data = await call("/api/admin/claims");
-      setClaims(data.claims);
+      const data = await call();
+      setCoins(data.coins);
       sessionStorage.setItem("bullpad:admin", token);
       setMsg("");
     } catch (e) {
@@ -46,25 +40,10 @@ export default function AdminPanel() {
     }
   }, [call, token]);
 
-  async function addAccrual(e: React.FormEvent) {
-    e.preventDefault();
+  async function toggle(mint: string, hidden: boolean) {
     try {
-      await call("/api/admin/accruals", { method: "POST", body: JSON.stringify({ mint, totalSol: Number(amount), note }) });
-      setMsg(`Recorded ${amount} SOL for ${shortAddr(mint)}`);
-      setMint("");
-      setAmount("");
-      setNote("");
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Failed");
-    }
-  }
-
-  async function settle(id: string, status: "paid" | "rejected") {
-    const payoutTx = status === "paid" ? prompt("Payout transaction signature") || "" : undefined;
-    if (status === "paid" && !payoutTx) return;
-    try {
-      await call("/api/admin/claims", { method: "PATCH", body: JSON.stringify({ id, status, payoutTx }) });
-      await load();
+      await call({ method: "PATCH", body: JSON.stringify({ mint, hidden }) });
+      setCoins((cs) => cs.map((c) => (c.mint === mint ? { ...c, hidden } : c)));
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Failed");
     }
@@ -78,59 +57,44 @@ export default function AdminPanel() {
           Load
         </button>
       </div>
-      {msg && <p className="text-sm text-zinc-300">{msg}</p>}
-
-      <form onSubmit={addAccrual} className="card space-y-3 p-5">
-        <div className="font-bold">Record creator fees received</div>
-        <p className="text-xs text-zinc-500">
-          After claiming creator fees on Pump.fun, attribute them to each coin. The developer share is calculated automatically.
-        </p>
-        <input className="input" placeholder="Coin mint" value={mint} onChange={(e) => setMint(e.target.value)} required />
-        <div className="flex gap-2">
-          <input className="input" type="number" step="any" min="0" placeholder="Total SOL" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          <input className="input" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
-        <button className="btn-primary">Record</button>
-      </form>
+      {msg && <p className="text-sm text-rose-300">{msg}</p>}
 
       <div className="card overflow-x-auto p-5">
-        <div className="mb-3 font-bold">Developer claims</div>
+        <div className="mb-1 font-bold">Coins</div>
+        <p className="mb-4 text-xs text-zinc-500">Hidden coins disappear from BullPad. They still exist on Solana and Pump.fun.</p>
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-zinc-500">
             <tr>
-              <th className="pb-2">Date</th>
-              <th>Game</th>
-              <th>Wallet</th>
-              <th>SOL</th>
+              <th className="pb-2">Coin</th>
+              <th>Creator</th>
+              <th>Launched</th>
               <th>Status</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            {claims.map((c) => (
-              <tr key={c.id} className="border-t border-ink-700">
-                <td className="py-2">{new Date(c.createdAt).toLocaleDateString()}</td>
-                <td>{c.universeId}</td>
-                <td className="font-mono">{shortAddr(c.wallet)}</td>
-                <td>{c.amountSol.toFixed(4)}</td>
-                <td>{c.status}</td>
-                <td className="space-x-2 text-right">
-                  {c.status === "pending" && (
-                    <>
-                      <button className="text-lime-400 hover:underline" onClick={() => settle(c.id, "paid")}>
-                        Mark paid
-                      </button>
-                      <button className="text-rose-400 hover:underline" onClick={() => settle(c.id, "rejected")}>
-                        Reject
-                      </button>
-                    </>
-                  )}
+            {coins.map((c) => (
+              <tr key={c.mint} className="border-t border-ink-700">
+                <td className="py-2">
+                  <div className="flex items-center gap-2">
+                    <img src={c.imageUri} alt="" className="h-8 w-8 rounded-lg object-cover" />
+                    <span className="font-semibold">{c.name}</span>
+                    <span className="font-mono text-xs text-zinc-500">${c.symbol}</span>
+                  </div>
+                </td>
+                <td className="font-mono text-xs">{shortAddr(c.creator)}</td>
+                <td className="text-xs text-zinc-400">{new Date(c.createdAt).toLocaleDateString()}</td>
+                <td>{c.hidden ? <span className="text-rose-400">Hidden</span> : <span className="text-lime-400">Live</span>}</td>
+                <td className="text-right">
+                  <button className={c.hidden ? "text-lime-400 hover:underline" : "text-rose-400 hover:underline"} onClick={() => toggle(c.mint, !c.hidden)}>
+                    {c.hidden ? "Unhide" : "Hide"}
+                  </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {claims.length === 0 && <p className="text-sm text-zinc-500">No claims.</p>}
+        {coins.length === 0 && <p className="text-sm text-zinc-500">Enter your token and click Load.</p>}
       </div>
     </div>
   );

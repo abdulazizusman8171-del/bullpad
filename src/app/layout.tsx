@@ -7,8 +7,8 @@ import { SITE_NAME, SITE_URL } from "@/lib/config";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} — fan coins for Roblox games`, template: `%s · ${SITE_NAME}` },
-  description: "Launch a Pump.fun coin for any Roblox game. Verified developers earn the creator fees.",
+  title: { default: `${SITE_NAME} — launch a memecoin in seconds`, template: `%s · ${SITE_NAME}` },
+  description: "Launch a Solana memecoin on Pump.fun from your own wallet. You keep the creator fees.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -20,9 +20,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
           <footer className="mx-auto max-w-6xl px-4 pb-10 pt-6 text-xs leading-relaxed text-zinc-500">
             <div className="border-t border-ink-800 pt-6">
-              {SITE_NAME} is not affiliated with or endorsed by Roblox Corporation or any game developer. Coins are
-              fan coins unless marked <span className="badge-official">Official</span>. Memecoins are extremely risky —
-              only use money you can afford to lose.{" "}
+              {SITE_NAME} is a launch tool. Coins are created and owned by the people who launch them. Memecoins are
+              extremely risky — only use money you can afford to lose. Nothing here is financial advice.{" "}
               <Link href="/terms" className="underline hover:text-zinc-300">
                 Terms &amp; risks
               </Link>
